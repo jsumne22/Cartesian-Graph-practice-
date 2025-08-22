@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cartesian Graph Practice</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #f0f8ff; }
+    #graph-container { display: inline-block; margin-top: 30px; }
+    #prompt { margin: 20px 0; font-size: 1.2em; }
+    #submit-btn, #new-problem-btn { margin: 10px; padding: 8px 18px; font-size: 1em; }
+    #congrats { color: green; font-weight: bold; font-size: 1.2em; }
+  </style>
+</head>
+<body>
+  <h1>Graph the Point!</h1>
+  <div id="prompt"></div>
+  <div id="graph-container">
+    <canvas id="graph" width="440" height="440" style="background: #fff; border: 1px solid #888;"></canvas>
+  </div>
+  <div>
+    <button id="submit-btn">Submit</button>
+    <button id="new-problem-btn" style="display:none;">New Problem</button>
+  </div>
+  <div id="congrats"></div>
+  <script>
+    const canvas = document.getElementById('graph');
+    const ctx = canvas.getContext('2d');
+    const size = 21; // -10 to 10
+    const cell = 20; // pixels per unit
+    const offset = 220; // center of canvas
+    let dragging = false;
+    let point = { x: 0, y: 0 };
+    let target = { x: 0, y: 0 };
+
+    function drawGrid() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.translate(offset, offset);
+      // Draw grid lines
+      ctx.strokeStyle = '#ddd';
+      for (let i = -10; i <= 10; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * cell, -10 * cell);
+        ctx.lineTo(i * cell, 10 * cell);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-10 * cell, i * cell);
+        ctx.lineTo(10 * cell, i * cell);
+        ctx.stroke();
+      }
+      // Draw axes
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10 * cell, 0);
+      ctx.lineTo(10 * cell, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -10 * cell);
+      ctx.lineTo(0, 10 * cell);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      // Draw numbers
+      ctx.fillStyle = '#333';
+      ctx.font = '12px Arial';
+      for (let i = -10; i <= 10; i++) {
+        if (i !== 0) {
+          ctx.fillText(i, i * cell - 7, 15);
+          ctx.fillText(i, 5, -i * cell + 4);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawPoint(pt, color = 'blue') {
+      ctx.save();
+      ctx.translate(offset, offset);
+      ctx.beginPath();
+      ctx.arc(pt.x * cell, -pt.y * cell, 8, 0, 2 * Math.PI);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#222';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function redraw() {
+      drawGrid();
+      drawPoint(point, 'blue');
+    }
+
+    function randomTarget() {
+      let x = Math.floor(Math.random() * 21) - 10;
+      let y = Math.floor(Math.random() * 21) - 10;
+      // Avoid (0,0) as target
+      if (x === 0 && y === 0) return randomTarget();
+      return { x, y };
+    }
+
+    function setPrompt() {
+      document.getElementById('prompt').textContent = `Move the point to (${target.x}, ${target.y})`;
+    }
+
+    function startNewProblem() {
+      point = { x: 0, y: 0 };
+      target = randomTarget();
+      setPrompt();
+      document.getElementById('congrats').textContent = '';
+      document.getElementById('new-problem-btn').style.display = 'none';
+      document.getElementById('submit-btn').style.display = '';
+      redraw();
+    }
+
+    // Mouse events for dragging
+    canvas.addEventListener('mousedown', function(e) {
+      const { x, y } = getMouseCoords(e);
+      if (Math.abs(x - point.x) <= 0.5 && Math.abs(y - point.y) <= 0.5) {
+        dragging = true;
+      }
+    });
+    canvas.addEventListener('mousemove', function(e) {
+      if (!dragging) return;
+      const { x, y } = getMouseCoords(e);
+      // Snap to nearest integer in range
+      point.x = Math.max(-10, Math.min(10, Math.round(x)));
+      point.y = Math.max(-10, Math.min(10, Math.round(y)));
+      redraw();
+    });
+    canvas.addEventListener('mouseup', function() { dragging = false; });
+    canvas.addEventListener('mouseleave', function() { dragging = false; });
+
+    function getMouseCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left - offset;
+      const my = e.clientY - rect.top - offset;
+      return { x: mx / cell, y: -my / cell };
+    }
+
+    document.getElementById('submit-btn').onclick = function() {
+      if (point.x === target.x && point.y === target.y) {
+        document.getElementById('congrats').textContent = '🎉 Congrats! You did it!';
+        document.getElementById('new-problem-btn').style.display = '';
+        document.getElementById('submit-btn').style.display = 'none';
+      } else {
+        document.getElementById('congrats').textContent = 'Try again!';
+      }
+    };
+    document.getElementById('new-problem-btn').onclick = startNewProblem;
+
+    // Initial draw
+    startNewProblem();
+  </script>
+</body>
+</html>
